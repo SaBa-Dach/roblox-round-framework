@@ -1,54 +1,36 @@
 # Round-Based Game Framework (Luau)
 
-A production-oriented, server-authoritative round framework for Roblox experiences, built with Rojo + Git.
+A server-authoritative round framework for Roblox experiences, by IN BO.
 
-This is a real system design, not a snippet: explicit states, controlled transitions, server-owned outcomes, and a testable core.
+Portfolio: https://inbodev.com/ | Hire (escrow + crypto): https://bloxg.com/marketplace/@inboscripts
 
 ## Why this exists
 
-Most Roblox round systems fail in the same ways:
+Most Roblox round systems fail the same way: scattered booleans drift out of sync, clients decide results that exploiters can fake, and there is no testable core or handoff story. This framework addresses each one.
 
-- Scattered booleans (`intermission`, `roundActive`, `gameOver`) that drift out of sync
-- Clients deciding results (damage, rewards, wins) that exploiters can fake
-- Profiles loaded on every spawn, with no session locking
-- No tests, no docs, no handoff story
+## Files
 
-This framework addresses each one directly.
-
-## Architecture
-
-```
-src/
-├── server/
-│   ├── RoundService.lua      -- owns the round lifecycle and state transitions
-│   └── PlayerState.lua       -- per-player state, validated server-side
-├── client/
-│   └── RoundController.lua   -- listens to state changes, renders UI only
-└── shared/
-    ├── Constants.lua         -- states, timings, tunable values
-    └── Remotes.lua           -- typed remote event names
-tests/
-└── RoundService.spec.lua     -- state machine tests
-docs/
-└── ARCHITECTURE.md           -- design decisions and guarantees
-```
-
-See `docs/ARCHITECTURE.md` for the full design.
+| File | Purpose |
+|---|---|
+| `RoundService.lua` | Owns the round lifecycle. The only module allowed to change state. Validates attack intents (range, cooldown, state). |
+| `PlayerState.lua` | Per-player state: readiness, role, attack cooldown, alive flag. |
+| `RoundController.lua` | Client side. Renders UI from state changes and sends **intents only**. |
+| `Constants.lua` | State names, legal transitions, timings and attack tuning. |
+| `Remotes.lua` | Central registry of remote names, used by both sides. |
+| `RoundService.spec.lua` | Unit tests for the state machine core. |
+| `ARCHITECTURE.md` | Design decisions, guarantees and testing notes. |
 
 ## Guarantees
 
-1. **Client requests, server decides.** Damage, rewards and win conditions are computed on the server.
-2. **Explicit states.** Lobby → Intermission → InProgress → Results → Lobby, with one entry point for transitions.
-3. **Session-locked profiles.** A player's profile is loaded once, bound to one server, and released on leave.
-4. **Testable.** The state machine is a pure module with unit tests.
+1. Client requests, server decides. Damage and win conditions are computed server-side.
+2. Explicit states: Lobby -> Intermission -> InProgress -> Results -> Lobby, one entry point for transitions.
+3. Illegal transitions are rejected and logged, not silently ignored.
+4. Testable core: the transition rules are pure and covered by unit tests.
 
 ## Usage
 
-```lua
-local RoundService = require(script.RoundService)
-RoundService:Start()
-```
+Require `RoundService.lua` on the server and call `RoundService:Start()`. Require `RoundController.lua` on the client and call `:Start()`. Point `Constants.lua` and `Remotes.lua` at your ReplicatedStorage layout.
 
 ## Author
 
-IN BO — Roblox/Luau developer, 4+ years. Portfolio: https://inbodev.com/
+IN BO - Roblox/Luau developer, 4+ years, 13 documented projects at https://inbodev.com/
